@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>钱包调试页面</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; background: #f5f5f5; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; }
+        .wallet-test { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #e8f5e8; border-color: #4caf50; }
+        .error { background: #ffeaea; border-color: #f44336; }
+        .warning { background: #fff3cd; border-color: #ffc107; }
+        button { padding: 10px 15px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; }
+        .btn-primary { background: #007bff; color: white; }
+        .btn-success { background: #28a745; color: white; }
+        .btn-warning { background: #ffc107; color: black; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+        #log { height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px; margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🔍 钱包检测和调试</h1>
+        
+        <div id="detection-results"></div>
+        
+        <div class="wallet-test">
+            <h3>钱包连接测试</h3>
+            <button id="test-nightly" class="btn-primary">测试 Nightly 连接</button>
+            <button id="test-okx" class="btn-primary">测试 OKX 连接</button>
+            <button id="clear-log" class="btn-warning">清空日志</button>
+        </div>
+        
+        <div class="wallet-test">
+            <h3>调试日志</h3>
+            <div id="log"></div>
+        </div>
+    </div>
+
+    <script>
+        const log = document.getElementById('log');
+        
+        function addLog(message, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.style.color = type === 'error' ? 'red' : type === 'success' ? 'green' : 'black';
+            logEntry.innerHTML = `[${time}] ${message}`;
+            log.appendChild(logEntry);
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        function detectWallets() {
+            const results = document.getElementById('detection-results');
+            let html = '<h2>钱包检测结果</h2>';
+            
+            // 检测 Nightly
+            const nightly = window.nightly?.solana;
+            if (nightly) {
+                html += '<div class="wallet-test success">✅ Nightly 钱包已检测到</div>';
+                addLog('✅ Nightly 钱包对象可用', 'success');
+                console.log('Nightly wallet object:', nightly);
+            } else {
+                html += '<div class="wallet-test error">❌ Nightly 钱包未找到</div>';
+                addLog('❌ Nightly 钱包对象不可用', 'error');
+            }
+            
+            // 检测 OKX
+            const okx = window.okxwallet?.solana;
+            if (okx) {
+                html += '<div class="wallet-test success">✅ OKX 钱包已检测到</div>';
+                addLog('✅ OKX 钱包对象可用', 'success');
+                console.log('OKX wallet object:', okx);
+            } else {
+                html += '<div class="wallet-test error">❌ OKX 钱包未找到</div>';
+                addLog('❌ OKX 钱包对象不可用', 'error');
+            }
+            
+            // 检测其他钱包
+            if (window.solana?.isPhantom) {
+                html += '<div class="wallet-test warning">ℹ️ 检测到 Phantom 钱包</div>';
+                addLog('ℹ️ 检测到 Phantom 钱包', 'info');
+            }
+            
+            if (window.solflare) {
+                html += '<div class="wallet-test warning">ℹ️ 检测到 Solflare 钱包</div>';
+                addLog('ℹ️ 检测到 Solflare 钱包', 'info');
+            }
+            
+            results.innerHTML = html;
+            
+            // 显示所有可能的钱包相关属性
+            const walletProps = [];
+            Object.keys(window).forEach(key => {
+                if (key.toLowerCase().includes('wallet') || 
+                    key.toLowerCase().includes('solana') || 
+                    key.toLowerCase().includes('nightly') ||
+                    key.toLowerCase().includes('okx')) {
+                    walletProps.push(key);
+                }
+            });
+            
+            if (walletProps.length > 0) {
+                addLog(`发现的钱包相关属性: ${walletProps.join(', ')}`, 'info');
+                walletProps.forEach(prop => {
+                    console.log(`window.${prop}:`, window[prop]);
+                });
+            }
+        }
+        
+        async function testWalletConnection(walletType) {
+            addLog(`🔄 开始测试 ${walletType} 钱包连接...`, 'info');
+            
+            try {
+                let wallet;
+                
+                if (walletType === 'nightly') {
+                    wallet = window.nightly?.solana;
+                    if (!wallet) {
+                        addLog('❌ Nightly 钱包对象不存在', 'error');
+                        return;
+                    }
+                } else if (walletType === 'okx') {
+                    wallet = window.okxwallet?.solana;
+                    if (!wallet) {
+                        addLog('❌ OKX 钱包对象不存在', 'error');
+                        return;
+                    }
+                }
+                
+                addLog(`✅ 找到 ${walletType} 钱包对象`, 'success');
+                addLog(`钱包方法: ${Object.getOwnPropertyNames(Object.getPrototypeOf(wallet)).join(', ')}`, 'info');
+                
+                // 尝试连接
+                addLog(`🔗 尝试连接 ${walletType} 钱包...`, 'info');
+                const response = await wallet.connect();
+                
+                addLog(`🎉 ${walletType} 钱包连接成功！`, 'success');
+                addLog(`公钥: ${response.publicKey?.toString()}`, 'success');
+                
+                console.log(`${walletType} connection response:`, response);
+                
+            } catch (error) {
+                addLog(`❌ ${walletType} 钱包连接失败: ${error.message}`, 'error');
+                console.error(`${walletType} connection error:`, error);
+            }
+        }
+        
+        // 绑定事件
+        document.getElementById('test-nightly').addEventListener('click', () => {
+            testWalletConnection('nightly');
+        });
+        
+        document.getElementById('test-okx').addEventListener('click', () => {
+            testWalletConnection('okx');
+        });
+        
+        document.getElementById('clear-log').addEventListener('click', () => {
+            log.innerHTML = '';
+        });
+        
+        // 页面加载后立即检测
+        window.addEventListener('load', () => {
+            addLog('🚀 页面加载完成，开始检测钱包...', 'info');
+            detectWallets();
+        });
+        
+        // 延迟检测（有些钱包可能加载较慢）
+        setTimeout(() => {
+            addLog('🔄 延迟检测钱包...', 'info');
+            detectWallets();
+        }, 2000);
+    </script>
+</body>
+</html>

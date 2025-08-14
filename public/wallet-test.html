@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>钱包检测测试</title>
+</head>
+<body>
+    <h1>钱包检测测试</h1>
+    <div id="results"></div>
+    
+    <script>
+        function testWalletDetection() {
+            const results = [];
+            
+            // 测试 Nightly 钱包
+            if (window.nightly?.solana) {
+                results.push('✅ Nightly wallet detected');
+                console.log('Nightly wallet object:', window.nightly.solana);
+            } else {
+                results.push('❌ Nightly wallet not found');
+            }
+            
+            // 测试 OKX 钱包
+            if (window.okxwallet?.solana) {
+                results.push('✅ OKX wallet detected');
+                console.log('OKX wallet object:', window.okxwallet.solana);
+            } else {
+                results.push('❌ OKX wallet not found');
+            }
+            
+            // 测试其他常见钱包
+            if (window.solana?.isPhantom) {
+                results.push('ℹ️ Phantom wallet detected');
+            }
+            
+            if (window.solflare) {
+                results.push('ℹ️ Solflare wallet detected');
+            }
+            
+            // 显示结果
+            document.getElementById('results').innerHTML = results.map(r => `<p>${r}</p>`).join('');
+            
+            // 在控制台显示所有 window 对象的 wallet 相关属性
+            console.log('Window wallet properties:');
+            Object.keys(window).forEach(key => {
+                if (key.toLowerCase().includes('wallet') || 
+                    key.toLowerCase().includes('solana') || 
+                    key.toLowerCase().includes('nightly') ||
+                    key.toLowerCase().includes('okx')) {
+                    console.log(`${key}:`, window[key]);
+                }
+            });
+        }
+        
+        // 等待页面加载完成后测试
+        setTimeout(testWalletDetection, 1000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>OKX 钱包调试</title>
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; }
+        .debug-section { margin: 20px 0; padding: 15px; border: 1px solid #ddd; border-radius: 5px; }
+        .success { background: #e8f5e8; }
+        .error { background: #ffeaea; }
+        button { padding: 10px 15px; margin: 5px; border: none; border-radius: 4px; cursor: pointer; background: #007bff; color: white; }
+        pre { background: #f8f9fa; padding: 10px; border-radius: 4px; overflow-x: auto; }
+    </style>
+</head>
+<body>
+    <h1>🔷 OKX 钱包调试工具</h1>
+    
+    <div class="debug-section">
+        <h3>钱包检测结果</h3>
+        <div id="detection-result"></div>
+    </div>
+    
+    <div class="debug-section">
+        <h3>测试操作</h3>
+        <button onclick="testDirectConnection()">测试直接连接</button>
+        <button onclick="inspectWalletObject()">检查钱包对象</button>
+        <button onclick="clearLog()">清空日志</button>
+    </div>
+    
+    <div class="debug-section">
+        <h3>调试日志</h3>
+        <div id="debug-log" style="height: 300px; overflow-y: auto; background: #f8f9fa; padding: 10px;"></div>
+    </div>
+
+    <script>
+        const log = document.getElementById('debug-log');
+        
+        function addLog(message, type = 'info') {
+            const time = new Date().toLocaleTimeString();
+            const logEntry = document.createElement('div');
+            logEntry.style.color = type === 'error' ? 'red' : type === 'success' ? 'green' : 'black';
+            logEntry.innerHTML = `[${time}] ${message}`;
+            log.appendChild(logEntry);
+            log.scrollTop = log.scrollHeight;
+        }
+        
+        function clearLog() {
+            log.innerHTML = '';
+        }
+        
+        function detectOKXWallet() {
+            const detectionResult = document.getElementById('detection-result');
+            let html = '';
+            
+            // 检查各种可能的 OKX 钱包对象
+            const checks = [
+                { name: 'window.okxwallet', obj: window.okxwallet },
+                { name: 'window.okxwallet.solana', obj: window.okxwallet?.solana },
+                { name: 'window.okx', obj: window.okx },
+                { name: 'window.okx.solana', obj: window.okx?.solana }
+            ];
+            
+            checks.forEach(check => {
+                if (check.obj) {
+                    html += `<div class="success">✅ 找到: ${check.name}</div>`;
+                    addLog(`✅ 找到 ${check.name}`, 'success');
+                    console.log(`${check.name}:`, check.obj);
+                } else {
+                    html += `<div class="error">❌ 未找到: ${check.name}</div>`;
+                    addLog(`❌ 未找到 ${check.name}`, 'error');
+                }
+            });
+            
+            detectionResult.innerHTML = html;
+        }
+        
+        function inspectWalletObject() {
+            const okxWallet = window.okxwallet?.solana || window.okxwallet || window.okx?.solana || window.okx;
+            
+            if (!okxWallet) {
+                addLog('❌ 未找到 OKX 钱包对象', 'error');
+                return;
+            }
+            
+            addLog('🔍 检查 OKX 钱包对象...', 'info');
+            addLog(`对象类型: ${typeof okxWallet}`, 'info');
+            addLog(`构造函数: ${okxWallet.constructor?.name}`, 'info');
+            
+            // 检查方法
+            const methods = Object.getOwnPropertyNames(Object.getPrototypeOf(okxWallet));
+            addLog(`可用方法: ${methods.join(', ')}`, 'info');
+            
+            // 检查属性
+            const props = Object.keys(okxWallet);
+            addLog(`属性: ${props.join(', ')}`, 'info');
+            
+            // 检查是否有 connect 方法
+            if (typeof okxWallet.connect === 'function') {
+                addLog('✅ 找到 connect 方法', 'success');
+            } else {
+                addLog('❌ 未找到 connect 方法', 'error');
+            }
+            
+            console.log('OKX Wallet 完整对象:', okxWallet);
+        }
+        
+        async function testDirectConnection() {
+            try {
+                addLog('🔄 开始测试 OKX 钱包连接...', 'info');
+                
+                const okxWallet = window.okxwallet?.solana || window.okxwallet || window.okx?.solana || window.okx;
+                
+                if (!okxWallet) {
+                    addLog('❌ 未找到 OKX 钱包对象', 'error');
+                    return;
+                }
+                
+                addLog('✅ 找到 OKX 钱包对象', 'success');
+                
+                if (typeof okxWallet.connect !== 'function') {
+                    addLog('❌ OKX 钱包没有 connect 方法', 'error');
+                    return;
+                }
+                
+                addLog('🔗 调用 connect 方法...', 'info');
+                const response = await okxWallet.connect();
+                
+                addLog('🎉 连接成功！', 'success');
+                addLog(`响应: ${JSON.stringify(response)}`, 'success');
+                
+                if (response.publicKey) {
+                    addLog(`公钥: ${response.publicKey.toString()}`, 'success');
+                }
+                
+                console.log('OKX 连接响应:', response);
+                
+            } catch (error) {
+                addLog(`❌ 连接失败: ${error.message}`, 'error');
+                console.error('OKX 连接错误:', error);
+            }
+        }
+        
+        // 页面加载后立即检测
+        window.addEventListener('load', () => {
+            addLog('🚀 页面加载完成，开始检测 OKX 钱包...', 'info');
+            detectOKXWallet();
+        });
+        
+        // 延迟检测
+        setTimeout(() => {
+            addLog('🔄 延迟检测 OKX 钱包...', 'info');
+            detectOKXWallet();
+        }, 2000);
+    </script>
+</body>
+</html>
