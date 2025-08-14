@@ -93,8 +93,10 @@ export const LPManager: React.FC = () => {
                 
                 // Convert little-endian bytes to BigInt for precision
                 let amount = BigInt(0);
+                let multiplier = BigInt(1);
                 for (let i = 0; i < 8; i++) {
-                  amount += BigInt(amountBytes[i]) * (BigInt(256) ** BigInt(i));
+                  amount += BigInt(amountBytes[i]) * multiplier;
+                  multiplier *= BigInt(256);
                 }
                 
                 // Convert to number with 9 decimal places for SONIC
